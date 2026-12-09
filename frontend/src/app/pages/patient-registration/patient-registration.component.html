@@ -1,0 +1,147 @@
+<div class="page-header">
+  <h2>Patient Registration</h2>
+  <p>Register new OPD patients and search existing patient records.</p>
+</div>
+
+@if (successMessage()) {
+  <div class="alert alert-success">{{ successMessage() }}</div>
+}
+
+@if (errorMessage()) {
+  <div class="alert alert-error">{{ errorMessage() }}</div>
+}
+
+<div class="card">
+  <h3 class="card-title">Register New Patient</h3>
+  <form #patientForm="ngForm" (ngSubmit)="registerPatient(patientForm)" novalidate>
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="patientName">Full Name *</label>
+        <input
+          id="patientName"
+          name="name"
+          type="text"
+          [(ngModel)]="newPatient.name"
+          required
+          minlength="2"
+          placeholder="e.g. Aarav Mehta"
+          #nameCtrl="ngModel"
+        />
+        @if (nameCtrl.invalid && nameCtrl.touched) {
+          <span class="field-error">Enter a valid name (at least 2 characters).</span>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="patientGender">Gender *</label>
+        <select
+          id="patientGender"
+          name="gender"
+          [(ngModel)]="newPatient.gender"
+          required
+          #genderCtrl="ngModel"
+        >
+          <option value="Male">Male</option>
+          <option value="Female">Female</option>
+          <option value="Other">Other</option>
+        </select>
+        @if (genderCtrl.invalid && genderCtrl.touched) {
+          <span class="field-error">Gender is required.</span>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="patientAge">Age (Years) *</label>
+        <input
+          id="patientAge"
+          name="age"
+          type="number"
+          [(ngModel)]="newPatient.age"
+          required
+          min="0"
+          max="130"
+          placeholder="e.g. 32"
+          #ageCtrl="ngModel"
+        />
+        @if (ageCtrl.invalid && ageCtrl.touched) {
+          <span class="field-error">Enter a valid age between 0 and 130.</span>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="patientPhone">Phone Number *</label>
+        <input
+          id="patientPhone"
+          name="phone"
+          type="text"
+          [(ngModel)]="newPatient.phone"
+          required
+          pattern="^[0-9+\-\s]{7,15}$"
+          placeholder="e.g. 9876543210"
+          #phoneCtrl="ngModel"
+        />
+        @if (phoneCtrl.invalid && phoneCtrl.touched) {
+          <span class="field-error">Enter a valid phone number (7 to 15 digits).</span>
+        }
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary" [disabled]="submitting()">
+        {{ submitting() ? 'Registering...' : 'Register Patient' }}
+      </button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="list-header">
+    <h3 class="card-title no-border">Registered Patients ({{ patients().length }})</h3>
+    <div class="search-bar">
+      <input
+        type="text"
+        [(ngModel)]="searchQuery"
+        (keyup.enter)="onSearch()"
+        placeholder="Search by name or phone..."
+        aria-label="Search patients"
+      />
+      <button type="button" class="btn btn-primary" (click)="onSearch()">Search</button>
+      @if (searchQuery) {
+        <button type="button" class="btn btn-secondary" (click)="clearSearch()">Clear</button>
+      }
+    </div>
+  </div>
+
+  @if (loading()) {
+    <p class="empty-state">Loading patients...</p>
+  } @else if (patients().length === 0) {
+    <p class="empty-state">No patients found.</p>
+  } @else {
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Patient ID</th>
+            <th>Name</th>
+            <th>Gender</th>
+            <th>Age</th>
+            <th>Phone Number</th>
+            <th>Registered On</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (patient of patients(); track patient.id) {
+            <tr>
+              <td>#{{ patient.id }}</td>
+              <td><strong>{{ patient.name }}</strong></td>
+              <td>{{ patient.gender }}</td>
+              <td>{{ patient.age }}</td>
+              <td>{{ patient.phone }}</td>
+              <td>{{ patient.createdAt }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

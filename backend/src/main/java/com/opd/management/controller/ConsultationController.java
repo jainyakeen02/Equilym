@@ -26,7 +26,7 @@ public class ConsultationController {
     }
 
     @GetMapping
-    public List<Consultation> getConsultationHistory(@RequestParam Long patientId) {
-        return consultationService.getConsultationHistoryByPatient(patientId);
+    public List<Consultation> getConsultationHistory(@RequestParam(required = false) Long patientId) {
+        return consultationService.getConsultationHistory(patientId);
     }
 }

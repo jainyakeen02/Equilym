@@ -1,0 +1,171 @@
+<div class="page-header">
+  <h2>Doctor Consultation</h2>
+  <p>Record patient vitals, enter clinical notes, and review completed consultations.</p>
+</div>
+
+@if (successMessage()) {
+  <div class="alert alert-success">{{ successMessage() }}</div>
+}
+
+@if (errorMessage()) {
+  <div class="alert alert-error">{{ errorMessage() }}</div>
+}
+
+<div class="card">
+  <h3 class="card-title">Complete Consultation</h3>
+  <form #consultForm="ngForm" (ngSubmit)="saveConsultation(consultForm)" novalidate>
+    <div class="form-group">
+      <label for="appointmentSelect">Select Booked Appointment *</label>
+      <select
+        id="appointmentSelect"
+        name="appointmentId"
+        [ngModel]="selectedAppointmentId"
+        (ngModelChange)="onAppointmentChange($event)"
+        required
+        #apptCtrl="ngModel"
+      >
+        <option [ngValue]="null">-- Select Pending Appointment --</option>
+        @for (appt of bookedAppointments(); track appt.id) {
+          <option [ngValue]="appt.id">
+            #{{ appt.id }} | {{ appt.patient.name }} — {{ appt.doctorName }} ({{ appt.appointmentDate }} {{ appt.appointmentTime }})
+          </option>
+        }
+      </select>
+      @if (apptCtrl.invalid && apptCtrl.touched) {
+        <span class="field-error">Please select a booked appointment.</span>
+      }
+      @if (!loading() && bookedAppointments().length === 0) {
+        <span class="hint-text">No pending "Booked" appointments right now. Book a new appointment first.</span>
+      }
+    </div>
+
+    @if (selectedAppointment(); as appt) {
+      <div class="details-panel">
+        <div class="detail-box">
+          <h4>Patient Details</h4>
+          <p><strong>Name:</strong> {{ appt.patient.name }}</p>
+          <p><strong>Gender / Age:</strong> {{ appt.patient.gender }}, {{ appt.patient.age }} yrs</p>
+          <p><strong>Phone:</strong> {{ appt.patient.phone }}</p>
+        </div>
+        <div class="detail-box">
+          <h4>Doctor & Appointment Details</h4>
+          <p><strong>Doctor:</strong> {{ appt.doctorName }}</p>
+          <p><strong>Department:</strong> {{ appt.doctorSpecialty }}</p>
+          <p>
+            <strong>Schedule:</strong> {{ appt.appointmentDate }} at {{ appt.appointmentTime }}
+            <span class="badge badge-booked">{{ appt.status }}</span>
+          </p>
+        </div>
+      </div>
+    }
+
+    <div class="form-grid vitals-grid">
+      <div class="form-group">
+        <label for="bpInput">Blood Pressure *</label>
+        <input
+          id="bpInput"
+          name="bloodPressure"
+          type="text"
+          [(ngModel)]="bloodPressure"
+          required
+          placeholder="e.g. 120/80 mmHg"
+          #bpCtrl="ngModel"
+        />
+        @if (bpCtrl.invalid && bpCtrl.touched) {
+          <span class="field-error">Blood pressure is required.</span>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="tempInput">Body Temperature *</label>
+        <input
+          id="tempInput"
+          name="bodyTemperature"
+          type="text"
+          [(ngModel)]="bodyTemperature"
+          required
+          placeholder="e.g. 98.6 °F"
+          #tempCtrl="ngModel"
+        />
+        @if (tempCtrl.invalid && tempCtrl.touched) {
+          <span class="field-error">Body temperature is required.</span>
+        }
+      </div>
+
+      <div class="form-group full-width">
+        <label for="notesInput">Consultation Notes & Advice *</label>
+        <textarea
+          id="notesInput"
+          name="notes"
+          rows="4"
+          [(ngModel)]="notes"
+          required
+          minlength="3"
+          placeholder="Enter symptoms, diagnosis, and prescribed advice..."
+          #notesCtrl="ngModel"
+        ></textarea>
+        @if (notesCtrl.invalid && notesCtrl.touched) {
+          <span class="field-error">Please enter consultation notes (at least 3 characters).</span>
+        }
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-success" [disabled]="submitting()">
+        {{ submitting() ? 'Saving...' : 'Save & Mark Consultation Completed' }}
+      </button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="history-header">
+    <h3 class="card-title no-border">Completed Consultation History</h3>
+    <div class="patient-filter">
+      <label for="historyPatientSelect">Patient:</label>
+      <select
+        id="historyPatientSelect"
+        [ngModel]="selectedHistoryPatientId"
+        (ngModelChange)="onHistoryPatientChange($event)"
+      >
+        <option [ngValue]="null">-- Select Patient --</option>
+        @for (patient of patients(); track patient.id) {
+          <option [ngValue]="patient.id">
+            #{{ patient.id }} - {{ patient.name }} ({{ patient.phone }})
+          </option>
+        }
+      </select>
+    </div>
+  </div>
+
+  @if (historyLoading()) {
+    <p class="empty-state">Loading consultation history...</p>
+  } @else if (!selectedHistoryPatientId) {
+    <p class="empty-state">Select a patient to view completed consultation history.</p>
+  } @else if (history().length === 0) {
+    <p class="empty-state">No completed consultations recorded for this patient yet.</p>
+  } @else {
+    <div class="history-list">
+      @for (item of history(); track item.id) {
+        <div class="history-item">
+          <div class="history-top">
+            <div>
+              <strong>{{ item.appointment.doctorName }}</strong>
+              <span class="muted">({{ item.appointment.doctorSpecialty }})</span>
+            </div>
+            <div class="history-meta">
+              <span class="muted">Consulted: {{ item.consultedAt }}</span>
+              <span class="badge badge-completed">Completed</span>
+            </div>
+          </div>
+          <div class="vitals-row">
+            <span><strong>BP:</strong> {{ item.bloodPressure }}</span>
+            <span><strong>Temperature:</strong> {{ item.bodyTemperature }}</span>
+            <span><strong>Appt Date:</strong> {{ item.appointment.appointmentDate }} {{ item.appointment.appointmentTime }}</span>
+          </div>
+          <p class="notes-text"><strong>Notes:</strong> {{ item.notes }}</p>
+        </div>
+      }
+    </div>
+  }
+</div>

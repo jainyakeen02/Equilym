@@ -1,0 +1,16 @@
+# Maven / Java build outputs
+backend/target/
+*.class
+*.jar
+*.war
+*.iml
+.idea/
+
+# Local SQLite database files (auto-created on startup via schema.sql & DataSeeder)
+*.db
+*.db-shm
+*.db-wal
+
+# OS / Editor
+.DS_Store
+Thumbs.db

@@ -1,0 +1,173 @@
+<div class="page-header">
+  <h2>Appointment Booking</h2>
+  <p>Schedule outpatient appointments and monitor today's queue.</p>
+</div>
+
+@if (successMessage()) {
+  <div class="alert alert-success">{{ successMessage() }}</div>
+}
+
+@if (errorMessage()) {
+  <div class="alert alert-error">{{ errorMessage() }}</div>
+}
+
+<div class="card">
+  <h3 class="card-title">Book New Appointment</h3>
+  <form #bookingForm="ngForm" (ngSubmit)="bookAppointment(bookingForm)" novalidate>
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="patientSelect">Registered Patient *</label>
+        <select
+          id="patientSelect"
+          name="patientId"
+          [(ngModel)]="selectedPatientId"
+          required
+          #patientCtrl="ngModel"
+        >
+          <option [ngValue]="null">-- Select Patient --</option>
+          @for (patient of patients(); track patient.id) {
+            <option [ngValue]="patient.id">
+              #{{ patient.id }} - {{ patient.name }} ({{ patient.phone }})
+            </option>
+          }
+        </select>
+        @if (patientCtrl.invalid && patientCtrl.touched) {
+          <span class="field-error">Please select a registered patient.</span>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="doctorSelect">Doctor *</label>
+        <select
+          id="doctorSelect"
+          name="doctorId"
+          [(ngModel)]="selectedDoctorId"
+          required
+          #doctorCtrl="ngModel"
+        >
+          <option [ngValue]="null">-- Select Doctor --</option>
+          @for (doctor of doctors(); track doctor.id) {
+            <option [ngValue]="doctor.id">
+              {{ doctor.name }} — {{ doctor.specialty }} ({{ doctor.room }})
+            </option>
+          }
+        </select>
+        @if (doctorCtrl.invalid && doctorCtrl.touched) {
+          <span class="field-error">Please select a doctor.</span>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="apptDate">Appointment Date *</label>
+        <input
+          id="apptDate"
+          name="appointmentDate"
+          type="date"
+          [(ngModel)]="appointmentDate"
+          required
+          #dateCtrl="ngModel"
+        />
+        @if (dateCtrl.invalid && dateCtrl.touched) {
+          <span class="field-error">Appointment date is required.</span>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="apptTime">Appointment Time *</label>
+        <input
+          id="apptTime"
+          name="appointmentTime"
+          type="time"
+          [(ngModel)]="appointmentTime"
+          required
+          #timeCtrl="ngModel"
+        />
+        @if (timeCtrl.invalid && timeCtrl.touched) {
+          <span class="field-error">Appointment time is required.</span>
+        }
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary" [disabled]="submitting()">
+        {{ submitting() ? 'Booking...' : 'Book Appointment' }}
+      </button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="list-header">
+    <h3 class="card-title no-border">
+      {{ viewMode() === 'today' ? "Today's Appointments" : 'All Appointments' }}
+      ({{ appointments().length }})
+    </h3>
+    <div class="tab-group">
+      <button
+        type="button"
+        class="btn"
+        [class.btn-primary]="viewMode() === 'today'"
+        [class.btn-secondary]="viewMode() !== 'today'"
+        (click)="switchView('today')"
+      >
+        Today's Appointments
+      </button>
+      <button
+        type="button"
+        class="btn"
+        [class.btn-primary]="viewMode() === 'all'"
+        [class.btn-secondary]="viewMode() !== 'all'"
+        (click)="switchView('all')"
+      >
+        All Appointments
+      </button>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <p class="empty-state">Loading appointments...</p>
+  } @else if (appointments().length === 0) {
+    <p class="empty-state">
+      No appointments found for {{ viewMode() === 'today' ? 'today' : 'the clinic' }}.
+    </p>
+  } @else {
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Appt ID</th>
+            <th>Patient</th>
+            <th>Phone</th>
+            <th>Doctor</th>
+            <th>Department</th>
+            <th>Date</th>
+            <th>Time</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (appt of appointments(); track appt.id) {
+            <tr>
+              <td>#{{ appt.id }}</td>
+              <td><strong>{{ appt.patient.name }}</strong></td>
+              <td>{{ appt.patient.phone }}</td>
+              <td>{{ appt.doctorName }}</td>
+              <td>{{ appt.doctorSpecialty }}</td>
+              <td>{{ appt.appointmentDate }}</td>
+              <td>{{ appt.appointmentTime }}</td>
+              <td>
+                <span
+                  class="badge"
+                  [class.badge-completed]="appt.status === 'Completed'"
+                  [class.badge-booked]="appt.status === 'Booked'"
+                >
+                  {{ appt.status }}
+                </span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

@@ -9,6 +9,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 
 @Service
@@ -24,9 +26,10 @@ public class AppointmentService {
 
     public List<Appointment> getAppointments(String date, String status) {
         if (date != null && !date.isBlank()) {
-            String targetDate = "today".equalsIgnoreCase(date.trim())
+            String trimmedDate = date.trim();
+            String targetDate = "today".equalsIgnoreCase(trimmedDate)
                     ? LocalDate.now().toString()
-                    : date.trim();
+                    : parseValidDate(trimmedDate).toString();
             return appointmentRepository.findByAppointmentDateOrderByAppointmentTimeAsc(targetDate);
         }
         if (status != null && !status.isBlank()) {
@@ -41,14 +44,16 @@ public class AppointmentService {
     }
 
     public Appointment bookAppointment(AppointmentRequest request) {
+        LocalDate validDate = parseValidDate(request.getAppointmentDate().trim());
+        LocalTime validTime = parseValidTime(request.getAppointmentTime().trim());
         Patient patient = patientService.getPatientById(request.getPatientId());
 
         Appointment appointment = new Appointment();
         appointment.setPatient(patient);
         appointment.setDoctorName(request.getDoctorName().trim());
         appointment.setDoctorSpecialty(request.getDoctorSpecialty().trim());
-        appointment.setAppointmentDate(request.getAppointmentDate().trim());
-        appointment.setAppointmentTime(request.getAppointmentTime().trim());
+        appointment.setAppointmentDate(validDate.toString());
+        appointment.setAppointmentTime(String.format("%02d:%02d", validTime.getHour(), validTime.getMinute()));
         appointment.setStatus("Booked");
 
         return appointmentRepository.save(appointment);
@@ -57,5 +62,23 @@ public class AppointmentService {
     public Appointment markAsCompleted(Appointment appointment) {
         appointment.setStatus("Completed");
         return appointmentRepository.save(appointment);
+    }
+
+    private LocalDate parseValidDate(String dateText) {
+        try {
+            return LocalDate.parse(dateText);
+        } catch (DateTimeParseException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Invalid appointment date. Please provide a valid YYYY-MM-DD calendar date.");
+        }
+    }
+
+    private LocalTime parseValidTime(String timeText) {
+        try {
+            return LocalTime.parse(timeText);
+        } catch (DateTimeParseException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Invalid appointment time. Please provide a valid HH:mm time.");
+        }
     }
 }

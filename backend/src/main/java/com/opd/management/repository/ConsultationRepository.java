@@ -7,6 +7,8 @@ import java.util.List;
 
 public interface ConsultationRepository extends JpaRepository<Consultation, Long> {
 
+    List<Consultation> findAllByOrderByIdDesc();
+
     List<Consultation> findByPatientIdOrderByIdDesc(Long patientId);
 
     boolean existsByAppointmentId(Long appointmentId);

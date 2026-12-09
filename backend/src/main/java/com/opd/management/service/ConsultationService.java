@@ -48,7 +48,10 @@ public class ConsultationService {
         return consultationRepository.save(consultation);
     }
 
-    public List<Consultation> getConsultationHistoryByPatient(Long patientId) {
+    public List<Consultation> getConsultationHistory(Long patientId) {
+        if (patientId == null) {
+            return consultationRepository.findAllByOrderByIdDesc();
+        }
         return consultationRepository.findByPatientIdOrderByIdDesc(patientId);
     }
 }
